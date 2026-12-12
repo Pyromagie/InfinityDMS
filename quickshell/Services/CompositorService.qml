@@ -162,8 +162,8 @@ Singleton {
     }
     readonly property bool supportsSmartDock: isNiri || isHyprland || isMango || isAqueous
     readonly property bool supportsNativeOverview: isNiri || isAqueous || isInfinityDesk
-    readonly property bool supportsPointerConfig: isNiri || isHyprland || isMango
-    readonly property bool supportsInputConfig: isNiri || isHyprland || isMango
+    readonly property bool supportsPointerConfig: isNiri || isHyprland || isMango || isInfinityDesk
+    readonly property bool supportsInputConfig: isNiri || isHyprland || isMango || isInfinityDesk
 
     readonly property string displayName: {
         switch (compositor) {
@@ -2298,6 +2298,8 @@ Singleton {
                 HyprlandService.generateInputConfig();
             if (root.isMango && typeof MangoService !== "undefined")
                 MangoService.generateInputConfig();
+            if (root.isInfinityDesk)
+                InfinityDeskService.writeInput();
         }
 
         function onCompositorCursorRefreshNeeded() {

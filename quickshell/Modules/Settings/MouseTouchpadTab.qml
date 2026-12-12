@@ -35,7 +35,7 @@ Item {
             SettingsToggleRow {
                 // Only Hyprland can report the live mode; untouched niri and Mango show their defaults
                 readonly property int inheritedMode: CompositorService.isHyprland ? HyprlandService.followMouseMode : CompositorService.isMango ? 1 : 0
-                visible: CompositorService.supportsInputConfig && (!CompositorService.isHyprland || HyprlandService.hyprSupports("input:follow_mouse"))
+                visible: CompositorService.supportsInputConfig && !CompositorService.isInfinityDesk && (!CompositorService.isHyprland || HyprlandService.hyprSupports("input:follow_mouse"))
                 enabled: inputInclude.included && !inputInclude.readOnly && (!CompositorService.isHyprland || (HyprlandService.luaConfigActive && HyprlandService.followMouseMode >= 0))
                 tags: ["mouse", "focus", "follow", "pointer", "window", "sloppy"]
                 settingKey: "focusFollowsMouse"
@@ -68,6 +68,7 @@ Item {
 
             SettingsSliderRow {
                 tags: ["mouse", "scroll", "speed", "factor"]
+                visible: !CompositorService.isInfinityDesk
                 settingKey: "mouseScrollFactor"
                 text: I18n.tr("Scroll speed")
                 value: Math.round(SettingsData.mouseScrollFactor * 10)
@@ -113,6 +114,7 @@ Item {
                 readonly property var methods: ["default", "no-scroll", "on-button-down"]
 
                 tags: ["mouse", "scroll", "method"]
+                visible: !CompositorService.isInfinityDesk
                 settingKey: "mouseScrollMethod"
                 text: I18n.tr("Scroll method")
                 options: [I18n.tr("Default"), I18n.tr("No scroll"), I18n.tr("On button down")]
@@ -174,6 +176,7 @@ Item {
 
             SettingsSliderRow {
                 tags: ["touchpad", "scroll", "speed", "factor"]
+                visible: !CompositorService.isInfinityDesk
                 settingKey: "touchpadScrollFactor"
                 text: I18n.tr("Scroll speed")
                 value: Math.round(SettingsData.touchpadScrollFactor * 10)
@@ -187,6 +190,7 @@ Item {
 
             SettingsToggleRow {
                 tags: ["touchpad", "tap", "drag"]
+                visible: !CompositorService.isInfinityDesk
                 settingKey: "touchpadTapAndDrag"
                 text: I18n.tr("Tap and drag")
                 checked: SettingsData.touchpadTapAndDrag
@@ -195,6 +199,7 @@ Item {
 
             SettingsToggleRow {
                 tags: ["touchpad", "drag", "lock"]
+                visible: !CompositorService.isInfinityDesk
                 settingKey: "touchpadDragLock"
                 text: I18n.tr("Drag lock")
                 checked: SettingsData.touchpadDragLock
@@ -227,6 +232,7 @@ Item {
                 readonly property var methods: ["default", "two-finger", "edge", "no-scroll", "on-button-down"]
 
                 tags: ["touchpad", "scroll", "method"]
+                visible: !CompositorService.isInfinityDesk
                 settingKey: "touchpadScrollMethod"
                 text: I18n.tr("Scroll method")
                 options: [I18n.tr("Default"), I18n.tr("Two-finger", "touchpad scroll method option"), I18n.tr("Edge", "noun, touchpad scroll method option, scroll along the pad edge"), I18n.tr("No scroll"), I18n.tr("On button down")]
@@ -245,6 +251,7 @@ Item {
                 readonly property var methods: ["default", "button-areas", "clickfinger"]
 
                 tags: ["touchpad", "click", "method"]
+                visible: !CompositorService.isInfinityDesk
                 settingKey: "touchpadClickMethod"
                 text: I18n.tr("Click method", "Rules by which touchpad input determines left, right and middle click")
                 options: [I18n.tr("Default"), I18n.tr("Button areas", "Touchpad click method: click type is determined by finger position"), I18n.tr("Clickfinger", "Touchpad click method: click type is determined by finger count")]
@@ -276,6 +283,7 @@ Item {
 
             SettingsToggleRow {
                 tags: ["touchpad", "middle", "click", "emulation"]
+                visible: !CompositorService.isInfinityDesk
                 settingKey: "touchpadMiddleEmulation"
                 text: I18n.tr("Middle click emulation")
                 checked: SettingsData.touchpadMiddleEmulation

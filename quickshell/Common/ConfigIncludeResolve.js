@@ -110,7 +110,8 @@ const includeTable = {
     input: {
         niri: [kdlInclude("input")],
         hyprland: [luaInclude("input")],
-        mango: [confInclude("input")]
+        mango: [confInclude("input")],
+        infinitydesk: [luaInclude("input")]
     },
     windowrules: {
         niri: [kdlInclude("windowrules")],

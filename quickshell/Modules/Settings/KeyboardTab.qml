@@ -148,6 +148,7 @@ Item {
 
             SettingsToggleRow {
                 tags: ["keyboard", "numlock", "startup"]
+                visible: !CompositorService.isInfinityDesk
                 settingKey: "keyboardNumlock"
                 text: I18n.tr("Num Lock at startup")
                 checked: SettingsData.keyboardNumlock

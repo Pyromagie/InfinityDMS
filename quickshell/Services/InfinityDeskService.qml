@@ -242,6 +242,11 @@ Singleton {
                     }),
                 "lua": data => _outputsLua(data),
                 "failed": I18n.tr("Failed to write outputs config.")
+            },
+            "input": {
+                "empty": () => ({}),
+                "lua": data => _inputLua(data),
+                "failed": I18n.tr("Failed to write input config")
             }
         })
 
@@ -340,6 +345,44 @@ Singleton {
             data.outputs = outputs;
             return "";
         }, callback);
+    }
+
+    // The mouse, touchpad and keyboard settings of DMS that InfinityDesk has, to dms/input.lua.
+    readonly property var _inputKeys: ["mouseAccelSpeed", "mouseAccelProfile", "mouseNaturalScroll", "mouseLeftHanded", "touchpadTapToClick", "touchpadAccelSpeed", "touchpadAccelProfile", "touchpadNaturalScroll", "touchpadDisableWhileTyping", "keyboardLayouts", "keyboardVariants", "keyboardModel", "keyboardOptions", "keyboardRepeatDelay", "keyboardRepeatRate"]
+
+    // A slider sends many changes; one waiting write takes the latest values when it runs.
+    property bool _inputQueued: false
+
+    function writeInput() {
+        if (_inputQueued)
+            return;
+        _inputQueued = true;
+        changeFragment("input", _paths("input"), data => {
+            _inputQueued = false;
+            for (const key of _inputKeys)
+                data[key] = SettingsData[key];
+            return "";
+        }, () => {});
+    }
+
+    function _inputLua(s) {
+        const speed = value => Number(Number(value).toFixed(2));
+        const profile = name => ["flat", "adaptive"].includes(name) ? `, accel_profile = "${name}"` : "";
+        const mouse = `mouse = { natural_scroll = ${!!s.mouseNaturalScroll}, left_handed = ${!!s.mouseLeftHanded}, accel_speed = ${speed(s.mouseAccelSpeed)}${profile(s.mouseAccelProfile)} }`;
+        const touchpad = `touchpad = { tap = ${!!s.touchpadTapToClick}, natural_scroll = ${!!s.touchpadNaturalScroll}, dwt = ${!!s.touchpadDisableWhileTyping}, accel_speed = ${speed(s.touchpadAccelSpeed)}${profile(s.touchpadAccelProfile)} }`;
+        // Without keyboard settings in DMS, those of init.lua (or the system) stay.
+        const keyboard = [];
+        const xkb = [["layout", s.keyboardLayouts], ["variant", s.keyboardVariants], ["model", s.keyboardModel], ["options", s.keyboardOptions]].filter(([, value]) => value).map(([key, value]) => `${key} = ${JSON.stringify(value)}`);
+        if (xkb.length > 0)
+            keyboard.push(`xkb = { ${xkb.join(", ")} }`);
+        if (s.keyboardRepeatDelay > 0)
+            keyboard.push(`repeat_delay = ${Math.round(s.keyboardRepeatDelay)}`);
+        if (s.keyboardRepeatRate > 0)
+            keyboard.push(`repeat_rate = ${Math.round(s.keyboardRepeatRate)}`);
+        const parts = [mouse, touchpad];
+        if (keyboard.length > 0)
+            parts.push(`keyboard = { ${keyboard.join(", ")} }`);
+        return [`desk.input { ${parts.join(", ")} }`];
     }
 
     function parseOutputs(content) {
