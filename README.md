@@ -1,3 +1,23 @@
+# InfinityDMS
+
+A fork of [DMS (Dux Shell)](https://github.com/duxlabs-dev/dux-shell) adapted to the
+[InfinityDesk](https://github.com/Pyromagie/InfinityDesk) compositor. It is not the official
+DMS; report problems here, not upstream. Below this section is DMS's own README.
+
+It replaces only the UI (`quickshell/`). The `dms` program comes from your distribution's DMS
+package and must be the same version as this fork (currently **2.0.0**).
+
+```sh
+git clone --recurse-submodules https://github.com/Pyromagie/InfinityDMS.git
+InfinityDMS/infinitydesk/install.sh   # UI to ~/.local/share/infinitydms, starts with InfinityDesk
+```
+
+To try it without installing, inside InfinityDesk: `dms run -c InfinityDMS/quickshell`.
+To remove it: `systemctl --user disable infinitydms.service`, then delete
+`~/.config/systemd/user/infinitydms.service` and `~/.local/share/infinitydms`.
+
+---
+
 # Dux Shell
 
 <div align="center">

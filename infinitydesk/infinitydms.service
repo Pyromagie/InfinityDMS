@@ -1,0 +1,25 @@
+# DMS with the InfinityDMS UI, started with an InfinityDesk session (see install.sh).
+[Unit]
+Description=InfinityDMS (DMS for InfinityDesk)
+PartOf=graphical-session.target
+After=graphical-session.target
+Requisite=graphical-session.target
+# Two shells would mean two bars.
+Conflicts=dms.service
+
+[Service]
+Type=notify
+NotifyAccess=main
+Environment=QS_DISABLE_CRASH_HANDLER=1
+ExecStart=/usr/bin/dms run --session -c %h/.local/share/infinitydms
+ExecReload=/bin/kill -USR1 $MAINPID
+LimitNOFILE=16384:infinity
+Restart=on-failure
+RestartForceExitStatus=TEMPFAIL
+SuccessExitStatus=TEMPFAIL
+RestartSec=1.23
+TimeoutStartSec=90s
+TimeoutStopSec=10
+
+[Install]
+WantedBy=infinitydesk-session.target
