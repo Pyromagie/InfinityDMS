@@ -1886,10 +1886,138 @@ const HYPRLAND_ACTIONS = {
     ]
 };
 
+const INFINITYDESK_ACTIONS = {
+    "Window": [
+        {
+            id: "close_window",
+            label: "Close Window"
+        },
+        {
+            id: "fullscreen",
+            label: "Toggle Fullscreen"
+        },
+        {
+            id: "recent_windows",
+            label: "Recent Windows"
+        }
+    ],
+    "Focus": [
+        {
+            id: "focus left",
+            label: "Focus Left"
+        },
+        {
+            id: "focus right",
+            label: "Focus Right"
+        },
+        {
+            id: "focus up",
+            label: "Focus Up"
+        },
+        {
+            id: "focus down",
+            label: "Focus Down"
+        }
+    ],
+    "Move/Resize": [
+        {
+            id: "swap left",
+            label: "Swap Left"
+        },
+        {
+            id: "swap right",
+            label: "Swap Right"
+        },
+        {
+            id: "swap up",
+            label: "Swap Up"
+        },
+        {
+            id: "swap down",
+            label: "Swap Down"
+        },
+        {
+            id: "resize left",
+            label: "Resize Left"
+        },
+        {
+            id: "resize right",
+            label: "Resize Right"
+        },
+        {
+            id: "resize up",
+            label: "Resize Up"
+        },
+        {
+            id: "resize down",
+            label: "Resize Down"
+        }
+    ],
+    "Layout": [
+        {
+            id: "layout_menu",
+            label: "Layout Templates"
+        },
+        {
+            id: "center",
+            label: "Center Cluster"
+        },
+        {
+            id: "align",
+            label: "Align Cluster"
+        }
+    ],
+    "Overview": [
+        {
+            id: "overview",
+            label: "Toggle Overview"
+        },
+        {
+            id: "zoom_in",
+            label: "Zoom In"
+        },
+        {
+            id: "zoom_out",
+            label: "Zoom Out"
+        },
+        {
+            id: "pan left",
+            label: "Move View Left"
+        },
+        {
+            id: "pan right",
+            label: "Move View Right"
+        },
+        {
+            id: "pan up",
+            label: "Move View Up"
+        },
+        {
+            id: "pan down",
+            label: "Move View Down"
+        }
+    ],
+    "System": [
+        {
+            id: "screens_off",
+            label: "Turn Screens Off"
+        },
+        {
+            id: "toggle_shortcuts_inhibit",
+            label: "Toggle Shortcuts Inhibit"
+        },
+        {
+            id: "quit",
+            label: "Quit InfinityDesk"
+        }
+    ]
+};
+
 const COMPOSITOR_ACTIONS = {
     niri: NIRI_ACTIONS,
     mangowc: MANGOWC_ACTIONS,
-    hyprland: HYPRLAND_ACTIONS
+    hyprland: HYPRLAND_ACTIONS,
+    infinitydesk: INFINITYDESK_ACTIONS
 };
 
 const CATEGORY_ORDER = ["DMS", "Execute", "Workspace", "Tags", "Window", "Move/Resize", "Focus", "Move", "Layout", "Groups", "Monitor", "Scratchpad", "Screenshot", "System", "Pass-through", "Overview", "Alt-Tab", "Other"];

@@ -27,7 +27,7 @@ test("resolveIncludeArgs spells mango as mangowc and names the fragment", () => 
 test("repair preserves config and fragments, backs up, and adds live includes only once", t => {
     const directory = mkdtempSync(join(tmpdir(), "dms-includes-"));
     t.after(() => rmSync(directory, { recursive: true, force: true }));
-    for (const [compositor, kind, prefix] of [["niri", "outputs", "//"], ["hyprland", "binds", "--"], ["mango", "binds", "#"]]) {
+    for (const [compositor, kind, prefix] of [["niri", "outputs", "//"], ["hyprland", "binds", "--"], ["mango", "binds", "#"], ["infinitydesk", "binds", "--"]]) {
         const configDir = join(directory, compositor + " space's");
         const paths = resolve.includePaths(kind, compositor, configDir);
         mkdirSync(dirname(paths.configFile), { recursive: true });

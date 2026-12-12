@@ -14,7 +14,7 @@ Singleton {
     id: root
     readonly property var log: Log.scoped("KeybindsService")
 
-    property bool available: CompositorService.isAqueous || CompositorService.isNiri || CompositorService.isHyprland || CompositorService.isMango
+    property bool available: CompositorService.isAqueous || CompositorService.isNiri || CompositorService.isHyprland || CompositorService.isMango || CompositorService.isInfinityDesk
     property string currentProvider: {
         if (CompositorService.isAqueous)
             return "aqueous";
@@ -24,6 +24,8 @@ Singleton {
             return "hyprland";
         if (CompositorService.isMango)
             return "mangowc";
+        if (CompositorService.isInfinityDesk)
+            return "infinitydesk";
         return "";
     }
 
@@ -106,6 +108,8 @@ Singleton {
             return configDir + "/hypr";
         case "mangowc":
             return MangoService.configDir + "/mango";
+        case "infinitydesk":
+            return configDir + "/infinitydesk";
         default:
             return "";
         }
@@ -128,7 +132,7 @@ Singleton {
     Connections {
         target: CompositorService
         function onCompositorChanged() {
-            if (!CompositorService.isNiri && !CompositorService.isMango && !CompositorService.isAqueous)
+            if (!CompositorService.isNiri && !CompositorService.isMango && !CompositorService.isAqueous && !CompositorService.isInfinityDesk)
                 return;
             Qt.callLater(root.loadBinds);
         }
@@ -183,6 +187,18 @@ Singleton {
                 return;
             log.warn("Cheatsheet load failed with code:", exitCode);
             root.cheatsheetLoading = false;
+        }
+    }
+
+    Connections {
+        target: InfinityDeskService
+        enabled: CompositorService.isInfinityDesk
+        function onConfigReloaded() {
+            if (root._consumers === 0) {
+                root._bindsStale = true;
+                return;
+            }
+            Qt.callLater(root.loadBinds, false);
         }
     }
 
@@ -392,6 +408,9 @@ Singleton {
             return false;
         if (provider === "hyprland" && !luaAction && HyprlandService.luaConfigActive)
             return false;
+        // Mouse actions need a held button, and quitting would end the session.
+        if (provider === "infinitydesk")
+            return InfinityDeskService.luaAction(action) !== "" && !/^(drag_|scroll_zoom|quit$)/.test(action);
         return provider === "niri" || provider === "hyprland" || provider === "mangowc";
     }
 
@@ -454,6 +473,13 @@ Singleton {
             Quickshell.execDetached(["hyprctl", "dispatch", luaAction]);
             return true;
         }
+        if (provider === "infinitydesk") {
+            const lua = InfinityDeskService.luaAction(action);
+            if (!lua)
+                return false;
+            InfinityDeskService.action(`desk.run(${lua})`);
+            return true;
+        }
         if (provider === "mangowc") {
             const trimmed = action.trim();
             const space = trimmed.indexOf(" ");
@@ -502,6 +528,14 @@ Singleton {
             return;
         const hasData = Object.keys(_allBinds).length > 0;
         loading = showLoading !== false && !hasData;
+        if (currentProvider === "infinitydesk") {
+            InfinityDeskService.loadBinds(includePaths, data => {
+                root._rawData = data;
+                root._processData();
+                root.loading = false;
+            });
+            return;
+        }
         loadProcess.command = ["dms", "keybinds", "show", currentProvider];
         loadProcess.provider = currentProvider;
         loadProcess.running = true;
@@ -949,6 +983,26 @@ Singleton {
         }
         if (!bindData.key || !Actions.isValidAction(bindData.action))
             return;
+        if (currentProvider === "infinitydesk") {
+            _changeInfinityDeskBinds(data => {
+                if (!InfinityDeskService.luaAction(bindData.action))
+                    return I18n.tr("InfinityDesk cannot bind this action");
+                const key = InfinityDeskService._normalKey(bindData.key);
+                const original = originalKey ? InfinityDeskService._normalKey(originalKey) : "";
+                const replacesConfigBind = original && original !== key && !data.binds.some(b => InfinityDeskService._normalKey(b.key) === original);
+                data.binds = data.binds.filter(b => ![key, original].includes(InfinityDeskService._normalKey(b.key)));
+                data.unbinds = data.unbinds.filter(k => InfinityDeskService._normalKey(k) !== key);
+                if (replacesConfigBind)
+                    data.unbinds.push(originalKey);
+                data.binds.push({
+                    "key": bindData.key,
+                    "action": bindData.action,
+                    "desc": bindData.desc || ""
+                });
+                return "";
+            }, bindData.key);
+            return;
+        }
         saving = true;
         const cmd = ["dms", "keybinds", "set", currentProvider, bindData.key, bindData.action];
         cmd.push("--desc", bindData.desc || "");
@@ -1003,6 +1057,19 @@ Singleton {
         }
         if (!key)
             return;
+        if (currentProvider === "infinitydesk") {
+            // A shortcut of its own goes; one from init.lua or built in gets unbound.
+            _changeInfinityDeskBinds(data => {
+                const normal = InfinityDeskService._normalKey(key);
+                const own = data.binds.filter(b => InfinityDeskService._normalKey(b.key) !== normal);
+                if (own.length === data.binds.length)
+                    data.unbinds.push(key);
+                data.binds = own;
+                return "";
+            }, "");
+            bindRemoved(key);
+            return;
+        }
         removeProcess.command = ["dms", "keybinds", "remove", currentProvider, key];
         removeProcess.provider = currentProvider;
         removeProcess.running = true;
@@ -1020,10 +1087,30 @@ Singleton {
         }
         if (!key)
             return;
+        if (currentProvider === "infinitydesk") {
+            _changeInfinityDeskBinds(data => {
+                data.binds = data.binds.filter(b => InfinityDeskService._normalKey(b.key) !== InfinityDeskService._normalKey(key));
+                return "";
+            }, "");
+            bindRemoved(key);
+            return;
+        }
         removeProcess.command = ["dms", "keybinds", "reset", currentProvider, key];
         removeProcess.provider = currentProvider;
         removeProcess.running = true;
         bindRemoved(key);
+    }
+
+    function _changeInfinityDeskBinds(change, savedKey) {
+        saving = true;
+        InfinityDeskService.changeBinds(includePaths, change, ok => {
+            root.saving = false;
+            if (savedKey) {
+                root._pendingSavedKey = ok ? savedKey : "";
+                root.bindSaveCompleted(ok);
+            }
+            root.loadBinds(false);
+        });
     }
 
     function getActionLabel(action) {

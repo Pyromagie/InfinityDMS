@@ -62,19 +62,22 @@ function buildRepairScript(options) {
 const compositorDirs = {
     niri: "niri",
     hyprland: "hypr",
-    mango: "mango"
+    mango: "mango",
+    infinitydesk: "infinitydesk"
 };
 
 const configNames = {
     niri: "config.kdl",
     hyprland: "hyprland.lua",
-    mango: "config.conf"
+    mango: "config.conf",
+    infinitydesk: "init.lua"
 };
 
 const fragmentExtensions = {
     niri: "kdl",
     hyprland: "lua",
-    mango: "conf"
+    mango: "conf",
+    infinitydesk: "lua"
 };
 
 const kdlInclude = name => ({
@@ -121,7 +124,8 @@ const includeTable = {
     binds: {
         niri: [kdlInclude("binds")],
         hyprland: [luaInclude("binds"), luaInclude("binds-user")],
-        mango: [confInclude("binds", undefined, "source = ./dms/binds.conf")]
+        mango: [confInclude("binds", undefined, "source = ./dms/binds.conf")],
+        infinitydesk: [luaInclude("binds")]
     }
 };
 

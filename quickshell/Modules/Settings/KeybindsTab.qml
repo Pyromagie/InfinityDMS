@@ -96,6 +96,8 @@ Item {
             return "dms/binds.kdl";
         case "hyprland":
             return "dms/binds-user.lua";
+        case "infinitydesk":
+            return "dms/binds.lua";
         default:
             return "dms/binds.conf";
         }
