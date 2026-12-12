@@ -315,6 +315,18 @@ var LOCAL_SPEC = {
         def: -1,
         onChange: "updateCompositorLayout"
     },
+    infinitydeskLayoutGapsOverride: {
+        def: -1,
+        onChange: "updateCompositorLayout"
+    },
+    infinitydeskLayoutRadiusOverride: {
+        def: -1,
+        onChange: "updateCompositorLayout"
+    },
+    infinitydeskLayoutBorderSize: {
+        def: -1,
+        onChange: "updateCompositorLayout"
+    },
     focusFollowsMouse: {
         def: -1,
         onChange: "updateCompositorInput"

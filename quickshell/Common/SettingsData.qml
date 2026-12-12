@@ -246,6 +246,9 @@ Singleton {
     property int mangoLayoutGapsOutOverride: Spec.SPEC.mangoLayoutGapsOutOverride.def
     property int mangoLayoutRadiusOverride: Spec.SPEC.mangoLayoutRadiusOverride.def
     property int mangoLayoutBorderSize: Spec.SPEC.mangoLayoutBorderSize.def
+    property int infinitydeskLayoutGapsOverride: Spec.SPEC.infinitydeskLayoutGapsOverride.def
+    property int infinitydeskLayoutRadiusOverride: Spec.SPEC.infinitydeskLayoutRadiusOverride.def
+    property int infinitydeskLayoutBorderSize: Spec.SPEC.infinitydeskLayoutBorderSize.def
     property int focusFollowsMouse: Spec.SPEC.focusFollowsMouse.def
     property string mouseAccelProfile: Spec.SPEC.mouseAccelProfile.def
     property real mouseAccelSpeed: Spec.SPEC.mouseAccelSpeed.def
@@ -680,6 +683,9 @@ Singleton {
                 break;
             case "mango":
                 g = mangoLayoutGapsOverride;
+                break;
+            case "infinitydesk":
+                g = infinitydeskLayoutGapsOverride;
                 break;
             }
             if (g >= 0)

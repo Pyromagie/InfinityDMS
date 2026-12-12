@@ -105,7 +105,8 @@ const includeTable = {
     layout: {
         niri: [kdlInclude("layout")],
         hyprland: [luaInclude("layout")],
-        mango: [confInclude("layout")]
+        mango: [confInclude("layout")],
+        infinitydesk: [luaInclude("layout")]
     },
     input: {
         niri: [kdlInclude("input")],

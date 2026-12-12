@@ -784,5 +784,76 @@ awk '$1 == "xray" { print FILENAME ":" FNR; exit }' $files 2>/dev/null`;
                 onSliderValueChanged: newValue => SettingsData.set("mangoLayoutBorderSize", newValue)
             }
         }
+
+        SettingsCard {
+            width: parent.width
+            tags: ["infinitydesk", "layout", "gaps", "radius", "window", "border"]
+            title: I18n.tr("Layout overrides")
+            settingKey: "infinitydeskLayout"
+            iconName: "crop_square"
+            visible: CompositorService.isInfinityDesk
+
+            SettingsButtonGroupRow {
+                tags: ["infinitydesk", "gaps", "override", "unmanaged"]
+                settingKey: "infinitydeskLayoutGapsMode"
+                resetKeys: ["infinitydeskLayoutGapsOverride"]
+                text: I18n.tr("Gaps")
+                description: I18n.tr("Auto follows bar spacing, Off keeps your %1 config").arg("InfinityDesk")
+                model: [I18n.tr("Auto"), I18n.tr("Custom"), I18n.tr("Off")]
+                currentIndex: {
+                    if (SettingsData.infinitydeskLayoutGapsOverride === -2)
+                        return 2;
+                    return SettingsData.infinitydeskLayoutGapsOverride >= 0 ? 1 : 0;
+                }
+                onSelectionChanged: (index, selected) => {
+                    if (!selected)
+                        return;
+                    switch (index) {
+                    case 1:
+                        SettingsData.set("infinitydeskLayoutGapsOverride", Math.max(4, (SettingsData.getPrimaryBarConfig()?.spacing ?? 4)));
+                        return;
+                    case 2:
+                        SettingsData.set("infinitydeskLayoutGapsOverride", -2);
+                        return;
+                    default:
+                        SettingsData.set("infinitydeskLayoutGapsOverride", -1);
+                    }
+                }
+            }
+
+            SettingsSliderRow {
+                tags: ["infinitydesk", "gaps", "override"]
+                settingKey: "infinitydeskLayoutGapsOverride"
+                resetKeys: []
+                text: I18n.tr("Gaps")
+                visible: SettingsData.infinitydeskLayoutGapsOverride >= 0
+                value: Math.max(0, SettingsData.infinitydeskLayoutGapsOverride)
+                minimum: 0
+                maximum: 50
+                unit: "px"
+                onSliderValueChanged: newValue => SettingsData.set("infinitydeskLayoutGapsOverride", newValue)
+            }
+
+            SettingsControlledBy {
+                target: "surfaces"
+                parentModal: root.parentModal
+                section: "windowRadius"
+                settingLabel: I18n.tr("Window radius")
+                reason: Math.round(Theme.windowRadius) + "px"
+            }
+
+            SettingsToggleSliderRow {
+                tags: ["infinitydesk", "border", "override"]
+                settingKey: "infinitydeskLayoutBorderSizeEnabled"
+                text: I18n.tr("Override border size")
+                checked: SettingsData.infinitydeskLayoutBorderSize >= 0
+                value: Math.max(0, SettingsData.infinitydeskLayoutBorderSize)
+                minimum: 0
+                maximum: 10
+                unit: "px"
+                onToggled: checked => SettingsData.set("infinitydeskLayoutBorderSize", checked ? 3 : -1)
+                onSliderValueChanged: newValue => SettingsData.set("infinitydeskLayoutBorderSize", newValue)
+            }
+        }
     }
 }

@@ -248,6 +248,11 @@ Singleton {
                 "lua": data => _inputLua(data),
                 "failed": I18n.tr("Failed to write input config")
             },
+            "layout": {
+                "empty": () => ({}),
+                "lua": data => _layoutLua(data),
+                "failed": I18n.tr("Failed to write layout config")
+            },
             "cursor": {
                 "empty": () => ({}),
                 "lua": data => [`desk.cursor { ${data.theme ? `theme = ${JSON.stringify(data.theme)}, ` : ""}size = ${data.size} }`],
@@ -395,6 +400,28 @@ Singleton {
         if (keyboard.length > 0)
             parts.push(`keyboard = { ${keyboard.join(", ")} }`);
         return [`desk.input { ${parts.join(", ")} }`];
+    }
+
+    // Gaps, window border and corner radius to dms/layout.lua. Gaps: -1 "Auto" follows the bar
+    // spacing, -2 "Off" leaves them to init.lua; border -1 leaves it to init.lua. The corners
+    // follow the DMS window radius, as on the other compositors (Theme rewrites on a change).
+    function writeLayout() {
+        _writeLatest("layout", data => {
+            const gaps = SettingsData.infinitydeskLayoutGapsOverride;
+            data.gaps = gaps === -2 ? -1 : gaps >= 0 ? gaps : Math.max(4, SettingsData.getPrimaryBarConfig()?.spacing ?? 4);
+            data.border = SettingsData.infinitydeskLayoutBorderSize;
+            data.corner_radius = Math.round(Theme.windowRadius);
+        });
+    }
+
+    function _layoutLua(data) {
+        const fields = [];
+        if (data.gaps >= 0)
+            fields.push(`gaps = ${data.gaps}`);
+        if (data.border >= 0)
+            fields.push(`border = ${data.border}`);
+        fields.push(`corner_radius = ${data.corner_radius}`);
+        return [`desk.layout { ${fields.join(", ")} }`];
     }
 
     // Pointer theme and size to dms/cursor.lua; "System Default" leaves the theme to InfinityDesk.

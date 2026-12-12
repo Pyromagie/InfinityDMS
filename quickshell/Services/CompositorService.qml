@@ -139,7 +139,7 @@ Singleton {
     readonly property string dmsFloatingRuleId: "dms-floating-windows"
     property bool dmsWindowFloatingActive: false
     readonly property string dmsOpaqueRuleId: "dms-window-opaque"
-    readonly property bool supportsLayoutConfig: isNiri || isHyprland || isMango
+    readonly property bool supportsLayoutConfig: isNiri || isHyprland || isMango || isInfinityDesk
     readonly property bool supportsCursorConfig: isNiri || isHyprland || isMango || isInfinityDesk
     readonly property bool supportsDisplayConfig: isNiri || isHyprland || isMango || isAqueous
     readonly property bool supportsBarAutoHideReveal: isNiri || isHyprland || isMango
@@ -2281,6 +2281,8 @@ Singleton {
                 HyprlandService.generateLayoutConfig(frame);
             if (!frame && root.isMango && typeof MangoService !== "undefined")
                 MangoService.generateLayoutConfig();
+            if (!frame && root.isInfinityDesk)
+                InfinityDeskService.writeLayout();
         }
 
         function onBlurStrengthRefreshNeeded() {

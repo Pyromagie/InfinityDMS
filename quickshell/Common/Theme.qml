@@ -1174,6 +1174,11 @@ Singleton {
         return override === undefined ? -1 : override;
     }
     readonly property real windowRadius: compositorRadiusOverride >= 0 ? compositorRadiusOverride : cornerRadiusL
+    // InfinityDesk rounds windows with this radius too (dms/layout.lua).
+    onWindowRadiusChanged: {
+        if (CompositorService.isInfinityDesk)
+            SettingsData.updateCompositorLayout();
+    }
 
     function scaledRadius(radius, limit) {
         return Shape.scaledRadius(radius, limit, shapeScale, fixedRadius);
