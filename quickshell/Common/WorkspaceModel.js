@@ -642,3 +642,40 @@ function umbrielWindowsOnWorkspace(windows, workspace) {
 function umbrielWorkspaceUrgent(windows, workspace) {
     return windows.some(win => win.workspace === workspace.id && win.urgent === true);
 }
+
+// InfinityDesk has no workspaces; windows docked together (a cluster, named by its smallest
+// window id) take their place, in the order they were made.
+function infinitydeskCurrentId(windows) {
+    return windows.find(win => win.focused)?.cluster ?? "";
+}
+
+function infinitydeskWorkspacesForScreen(windows, screenName, cache) {
+    dropStale(cache, new Set(windows.map(win => String(win.cluster))));
+    const clusters = [...new Set(windows.filter(win => win.output === screenName).map(win => win.cluster))].sort((a, b) => a - b);
+    const current = infinitydeskCurrentId(windows);
+    return clusters.map((cluster, index) => reuse(cache, String(cluster), {
+                id: cluster,
+                idx: index + 1,
+                name: "",
+                output: screenName,
+                active: cluster === current,
+                placeholder: false,
+                occupied: true
+            }));
+}
+
+function infinitydeskActiveWorkspace(windows, screenName) {
+    return infinitydeskWorkspacesForScreen(windows, screenName, {}).find(ws => ws.active) ?? null;
+}
+
+function infinitydeskWindowsOnWorkspace(windows, workspace) {
+    return windows.filter(win => win.cluster === workspace.id).sort((a, b) => a.x - b.x || a.y - b.y).map(win => ({
+                id: win.id,
+                app_id: win.app_id,
+                activated: win.focused === true
+            }));
+}
+
+function infinitydeskWorkspaceUrgent(windows, workspace) {
+    return windows.some(win => win.cluster === workspace.id && win.urgent === true);
+}

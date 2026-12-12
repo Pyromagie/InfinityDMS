@@ -22,6 +22,14 @@ Singleton {
 
     signal keyboardLayoutChanged
 
+    // The window last focused in each cluster, to go back to it.
+    property var _lastFocused: ({})
+    onWindowsChanged: {
+        const focused = windows.find(w => w.focused);
+        if (focused)
+            _lastFocused[focused.cluster] = focused.id;
+    }
+
     // InfinityDesk's socket wants the request's writing side closed, which Quickshell's Socket
     // cannot do, so `infinitydesk msg` does the talking.
     Process {
@@ -182,6 +190,11 @@ Singleton {
         default:
             return ["Other", action];
         }
+    }
+
+    function focusCluster(cluster) {
+        const last = windows.find(w => w.id === _lastFocused[cluster] && w.cluster === cluster);
+        action(`desk.window_focus(${last ? last.id : Number(cluster)})`);
     }
 
     function action(lua) {

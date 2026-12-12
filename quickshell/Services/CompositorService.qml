@@ -113,6 +113,7 @@ Singleton {
         case "scroll":
         case "miracle":
         case "umbriel":
+        case "infinitydesk":
             return true;
         default:
             return false;
@@ -142,7 +143,7 @@ Singleton {
     readonly property bool supportsCursorConfig: isNiri || isHyprland || isMango
     readonly property bool supportsDisplayConfig: isNiri || isHyprland || isMango || isAqueous
     readonly property bool supportsBarAutoHideReveal: isNiri || isHyprland || isMango
-    readonly property bool supportsWorkspaces: isNiri || isHyprland || isMango || isAqueous || isUmbriel
+    readonly property bool supportsWorkspaces: isNiri || isHyprland || isMango || isAqueous || isUmbriel || isInfinityDesk
     // compositors where a workspace that does not exist yet is still a valid switch target
     readonly property bool supportsPersistentWorkspaces: isHyprland || isMango || isSway || isScroll || isMiracle
     readonly property bool supportsWorkspaceUrgency: isKnownCompositor && !isLabwc
@@ -266,6 +267,14 @@ Singleton {
         target: InfinityDeskService
         property: "active"
         value: root.isInfinityDesk
+    }
+
+    Connections {
+        target: InfinityDeskService
+        enabled: root.isInfinityDesk
+        function onWindowsChanged() {
+            root.workspaceStateChanged();
+        }
     }
 
     Connections {
@@ -1868,6 +1877,8 @@ Singleton {
             }
         case "umbriel":
             return WorkspaceModel.umbrielWorkspacesForScreen(UmbrielService.workspaces, _followedScreen(screenName, followFocus), options.occupiedOnly, _workspaceRecords);
+        case "infinitydesk":
+            return WorkspaceModel.infinitydeskWorkspacesForScreen(InfinityDeskService.windows, _followedScreen(screenName, followFocus), _workspaceRecords);
         default:
             return [];
         }
@@ -1889,6 +1900,8 @@ Singleton {
             return WorkspaceModel.aqueousCurrentId(_aqueousWorkspaceState(_followedScreen(screenName, followFocus)));
         case "umbriel":
             return WorkspaceModel.umbrielCurrentId(UmbrielService.workspaces, _followedScreen(screenName, followFocus));
+        case "infinitydesk":
+            return WorkspaceModel.infinitydeskCurrentId(InfinityDeskService.windows);
         default:
             return 1;
         }
@@ -1924,6 +1937,8 @@ Singleton {
             return WorkspaceModel.aqueousActiveWorkspace(_aqueousWorkspaceState(screenName), screenName);
         case "umbriel":
             return WorkspaceModel.umbrielActiveWorkspace(UmbrielService.workspaces, screenName);
+        case "infinitydesk":
+            return WorkspaceModel.infinitydeskActiveWorkspace(InfinityDeskService.windows, screenName);
         default:
             return null;
         }
@@ -1947,6 +1962,8 @@ Singleton {
             return WorkspaceModel.aqueousWindowsOnWorkspace(sortedToplevels, record);
         case "umbriel":
             return WorkspaceModel.umbrielWindowsOnWorkspace(UmbrielService.windows, record);
+        case "infinitydesk":
+            return WorkspaceModel.infinitydeskWindowsOnWorkspace(InfinityDeskService.windows, record);
         default:
             return [];
         }
@@ -1962,6 +1979,7 @@ Singleton {
             return WorkspaceModel.hyprlandWorkspaceOccupied(Array.from(Hyprland.toplevels?.values || []), record);
         case "mango":
         case "umbriel":
+        case "infinitydesk":
             return record.occupied === true;
         case "aqueous":
             return AqueousService.available && WorkspaceModel.aqueousWorkspaceOccupied(AqueousService.toplevels, record);
@@ -1994,6 +2012,7 @@ Singleton {
         case "scroll":
         case "miracle":
         case "umbriel":
+        case "infinitydesk":
             return loadedUrgent;
         default:
             return record?.urgent === true;
@@ -2006,6 +2025,8 @@ Singleton {
             return WorkspaceModel.niriWorkspaceUrgent(NiriService.windows, record);
         case "umbriel":
             return WorkspaceModel.umbrielWorkspaceUrgent(UmbrielService.windows, record);
+        case "infinitydesk":
+            return WorkspaceModel.infinitydeskWorkspaceUrgent(InfinityDeskService.windows, record);
         default:
             return record?.urgent ?? false;
         }
@@ -2048,6 +2069,9 @@ Singleton {
             return;
         case "umbriel":
             UmbrielService.action(`workspace-switch:${record.idx}/${record.output}`);
+            return;
+        case "infinitydesk":
+            InfinityDeskService.focusCluster(record.id);
             return;
         }
     }
@@ -2096,6 +2120,9 @@ Singleton {
                 stepWorkspace(WorkspaceModel.umbrielWorkspacesForScreen(UmbrielService.workspaces, name, false, _workspaceRecords), WorkspaceModel.umbrielCurrentId(UmbrielService.workspaces, name), direction);
                 return;
             }
+        case "infinitydesk":
+            stepWorkspace(WorkspaceModel.infinitydeskWorkspacesForScreen(InfinityDeskService.windows, _followedScreen(screenName, followFocus), _workspaceRecords), WorkspaceModel.infinitydeskCurrentId(InfinityDeskService.windows), direction);
+            return;
         }
     }
 
@@ -2213,6 +2240,9 @@ Singleton {
             return true;
         case "umbriel":
             UmbrielService.action("window-focus:" + windowId);
+            return true;
+        case "infinitydesk":
+            InfinityDeskService.action(`desk.window_focus(${Number(windowId)})`);
             return true;
         default:
             return false;
