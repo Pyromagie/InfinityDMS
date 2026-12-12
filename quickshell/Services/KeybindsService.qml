@@ -36,6 +36,8 @@ Singleton {
             return "hyprland";
         if (CompositorService.isMango)
             return "mangowc";
+        if (CompositorService.isInfinityDesk)
+            return "infinitydesk";
         return "";
     }
     property bool cheatsheetAvailable: cheatsheetProvider !== ""
@@ -364,6 +366,14 @@ Singleton {
         if (!target)
             return;
         cheatsheetLoading = true;
+        if (target === "infinitydesk") {
+            InfinityDeskService.loadCheatsheet(sheet => {
+                cheatsheet = sheet;
+                cheatsheetLoading = false;
+                cheatsheetLoaded();
+            });
+            return;
+        }
         cheatsheetProcess.command = ["dms", "keybinds", "show", target];
         cheatsheetProcess.running = true;
     }

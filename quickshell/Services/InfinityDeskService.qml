@@ -103,6 +103,87 @@ Singleton {
         }, id ? 30 : 0);
     }
 
+    // Keys act on the current monitor, so the overview of another one needs it current first.
+    function toggleOverview(screenName) {
+        const focus = screenName && screenName !== focusedOutput ? `desk.focus_output(${JSON.stringify(screenName)}) ` : "";
+        action(focus + "desk.run(desk.overview)");
+    }
+
+    // The shortcuts in effect (desk.binds()) in the form `dms keybinds show` gives.
+    function loadCheatsheet(callback) {
+        query("return desk.binds()", values => {
+            const binds = {};
+            for (const bind of values[0]) {
+                const [category, desc] = _describe(bind.action, bind.arg ?? "");
+                if (!binds[category])
+                    binds[category] = [];
+                binds[category].push({
+                    "key": bind.keys,
+                    "desc": desc,
+                    "action": bind.arg ? bind.action + " " + bind.arg : bind.action
+                });
+            }
+            callback({
+                "title": I18n.tr("InfinityDesk Keybinds"),
+                "provider": "infinitydesk",
+                "binds": binds
+            });
+        });
+    }
+
+    function _describe(action, arg) {
+        switch (action) {
+        case "spawn":
+            return ["Execute", arg];
+        case "focus":
+            return ["Focus", I18n.tr("Focus window %1").arg(arg)];
+        case "swap":
+            return ["Move/Resize", I18n.tr("Swap window %1").arg(arg)];
+        case "resize":
+            return ["Move/Resize", I18n.tr("Resize window %1").arg(arg)];
+        case "close_window":
+            return ["Window", I18n.tr("Close window")];
+        case "fullscreen":
+            return ["Window", I18n.tr("Toggle fullscreen")];
+        case "layout_menu":
+            return ["Layout", I18n.tr("Layout templates")];
+        case "center":
+            return ["Layout", I18n.tr("Center cluster")];
+        case "align":
+            return ["Layout", I18n.tr("Align cluster")];
+        case "pan":
+            return ["Overview", I18n.tr("Move view %1").arg(arg)];
+        case "zoom_in":
+            return ["Overview", I18n.tr("Zoom in")];
+        case "zoom_out":
+            return ["Overview", I18n.tr("Zoom out")];
+        case "overview":
+            return ["Overview", I18n.tr("Toggle overview")];
+        case "recent_windows":
+            return ["Alt-Tab", I18n.tr("Recent windows")];
+        case "screens_off":
+            return ["System", I18n.tr("Turn screens off")];
+        case "toggle_shortcuts_inhibit":
+            return ["System", I18n.tr("Toggle shortcuts inhibit")];
+        case "quit":
+            return ["System", I18n.tr("Quit InfinityDesk")];
+        case "drag_move":
+            return ["Other", I18n.tr("Drag cluster or view")];
+        case "drag_resize":
+            return ["Other", I18n.tr("Drag to resize window")];
+        case "drag_select":
+            return ["Other", I18n.tr("Drag to select")];
+        case "drag_pan":
+            return ["Other", I18n.tr("Drag view")];
+        case "scroll_zoom":
+            return ["Other", I18n.tr("Scroll to zoom")];
+        case "function":
+            return ["Other", I18n.tr("Lua function")];
+        default:
+            return ["Other", action];
+        }
+    }
+
     function action(lua) {
         query(lua, () => {});
     }

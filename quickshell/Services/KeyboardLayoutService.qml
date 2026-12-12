@@ -25,6 +25,7 @@ Singleton {
         case "mango":
         case "hyprland":
         case "sway":
+        case "infinitydesk":
             return true;
         default:
             return false;
@@ -40,6 +41,7 @@ Singleton {
         case "niri":
             return NiriService.keyboardLayoutNames || [];
         case "hyprland":
+        case "infinitydesk":
             return _polledNames;
         default:
             return [];
@@ -56,6 +58,7 @@ Singleton {
             return MangoService.currentKeyboardLayout;
         case "hyprland":
         case "sway":
+        case "infinitydesk":
             return _polledLayout;
         default:
             return "";
@@ -80,6 +83,7 @@ Singleton {
         case "niri":
             return NiriService.keyboardLayoutNames.length;
         case "hyprland":
+        case "infinitydesk":
             return _polledCount;
         default:
             return 0;
@@ -105,6 +109,14 @@ Singleton {
         function onRawEvent(event) {
             if (event.name === "activelayout")
                 root._pollHyprland();
+        }
+    }
+
+    Connections {
+        target: InfinityDeskService
+        enabled: root.active && CompositorService.isInfinityDesk
+        function onKeyboardLayoutChanged() {
+            root._pollInfinityDesk();
         }
     }
 
@@ -135,6 +147,9 @@ Singleton {
         case "sway":
             _pollSway();
             return;
+        case "infinitydesk":
+            _pollInfinityDesk();
+            return;
         }
     }
 
@@ -156,6 +171,9 @@ Singleton {
         case "sway":
             I3.dispatch("input type:keyboard xkb_switch_layout next");
             return;
+        case "infinitydesk":
+            InfinityDeskService.action("local l = desk.keyboard_layouts() desk.set_keyboard_layout(l.current % #l.names + 1)");
+            return;
         }
     }
 
@@ -169,6 +187,16 @@ Singleton {
                     root._polledLayout = keyboard.xkb_active_layout_name;
             } catch (e) {}
         });
+    }
+
+    function _pollInfinityDesk() {
+        InfinityDeskService.query("return desk.keyboard_layouts()", values => {
+            const layouts = values[0];
+            _polledNames = layouts.names;
+            _polledCount = layouts.names.length;
+            _polledIndex = layouts.current - 1;
+            _polledLayout = layouts.names[_polledIndex] ?? "Unknown";
+        }, "keyboard-layout-infinitydesk");
     }
 
     function _pollHyprland() {

@@ -33,7 +33,7 @@ Singleton {
     readonly property bool genericPowerBackend: compositorDetected && !isNiri && !isHyprland && !isMango && !isSway && !isScroll && !isMiracle && !isLabwc && !isUmbriel
     onGenericPowerBackendChanged: probeOutputPower()
 
-    readonly property bool inOverview: (isHyprland && HyprlandService.inOverview) || (isNiri && NiriService.inOverview) || (isMango && MangoService.inOverview)
+    readonly property bool inOverview: (isHyprland && HyprlandService.inOverview) || (isNiri && NiriService.inOverview) || (isMango && MangoService.inOverview) || (isInfinityDesk && InfinityDeskService.inOverview)
 
     function probeOutputPower() {
         outputPowerAvailable = false;
@@ -160,7 +160,7 @@ Singleton {
         }
     }
     readonly property bool supportsSmartDock: isNiri || isHyprland || isMango || isAqueous
-    readonly property bool supportsNativeOverview: isNiri || isAqueous
+    readonly property bool supportsNativeOverview: isNiri || isAqueous || isInfinityDesk
     readonly property bool supportsPointerConfig: isNiri || isHyprland || isMango
     readonly property bool supportsInputConfig: isNiri || isHyprland || isMango
 
@@ -2121,6 +2121,8 @@ Singleton {
             return MangoService.isOutputInOverview(screenName);
         case "aqueous":
             return overviewActiveOnScreen(screenName);
+        case "infinitydesk":
+            return InfinityDeskService.inOverview;
         default:
             return false;
         }
@@ -2143,6 +2145,9 @@ Singleton {
         case "niri":
             NiriService.toggleOverview();
             return;
+        case "infinitydesk":
+            InfinityDeskService.toggleOverview(screenName);
+            return;
         case "mango":
             if (MangoService.getOutputState(screenName))
                 MangoService.dispatchOnOutput(screenName, "toggleoverview");
@@ -2156,6 +2161,7 @@ Singleton {
         switch (compositor) {
         case "aqueous":
         case "niri":
+        case "infinitydesk":
             toggleOverview(screenName);
             return;
         case "mango":
