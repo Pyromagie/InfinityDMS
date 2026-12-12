@@ -65,7 +65,7 @@ DPopout {
         matchingRule = null;
         const targetWin = currentWindow;
         const compositor = CompositorService.compositor;
-        Proc.runCommand("focused-window-rules", [Proc.dmsBin, "config", "windowrules", "list", compositor], (output, exitCode) => {
+        CompositorService.runWindowRules("focused-window-rules", ["list", compositor], (output, exitCode) => {
             if (exitCode !== 0 || targetWin !== currentWindow)
                 return;
             try {

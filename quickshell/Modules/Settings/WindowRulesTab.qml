@@ -201,7 +201,7 @@ Item {
 
     function loadWindowRules() {
         const compositor = CompositorService.compositor;
-        if (compositor !== "niri" && compositor !== "hyprland" && compositor !== "mango") {
+        if (compositor !== "niri" && compositor !== "hyprland" && compositor !== "mango" && compositor !== "infinitydesk") {
             windowRulesInclude.checking = false;
             windowRules = [];
             externalRules = [];
@@ -209,7 +209,7 @@ Item {
         }
 
         windowRulesInclude.checking = true;
-        Proc.runCommand("load-windowrules", [Proc.dmsBin, "config", "windowrules", "list", compositor], (output, exitCode) => {
+        CompositorService.runWindowRules("load-windowrules", ["list", compositor], (output, exitCode) => {
             windowRulesInclude.checking = false;
             if (exitCode !== 0) {
                 windowRules = [];
@@ -236,10 +236,10 @@ Item {
             return;
         }
         const compositor = CompositorService.compositor;
-        if (compositor !== "niri" && compositor !== "hyprland" && compositor !== "mango")
+        if (compositor !== "niri" && compositor !== "hyprland" && compositor !== "mango" && compositor !== "infinitydesk")
             return;
 
-        Proc.runCommand("remove-windowrule", [Proc.dmsBin, "config", "windowrules", "remove", compositor, ruleId], (output, exitCode) => {
+        CompositorService.runWindowRules("remove-windowrule", ["remove", compositor, ruleId], (output, exitCode) => {
             if (exitCode === 0) {
                 CompositorService.reloadAfterWindowRuleWrite();
                 loadWindowRules();
@@ -256,7 +256,7 @@ Item {
             return;
         }
         const compositor = CompositorService.compositor;
-        if (compositor !== "niri" && compositor !== "hyprland" && compositor !== "mango")
+        if (compositor !== "niri" && compositor !== "hyprland" && compositor !== "mango" && compositor !== "infinitydesk")
             return;
         const previous = windowRules;
         const reordered = indices.map(index => previous[index]);
@@ -264,7 +264,7 @@ Item {
         savingRuleOrder = true;
         windowRules = reordered;
 
-        Proc.runCommand("reorder-windowrules", [Proc.dmsBin, "config", "windowrules", "reorder", compositor, JSON.stringify(ids)], (output, exitCode) => {
+        CompositorService.runWindowRules("reorder-windowrules", ["reorder", compositor, JSON.stringify(ids)], (output, exitCode) => {
             savingRuleOrder = false;
             if (exitCode !== 0) {
                 windowRules = previous;

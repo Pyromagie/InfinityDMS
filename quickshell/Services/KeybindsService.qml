@@ -1103,7 +1103,7 @@ Singleton {
 
     function _changeInfinityDeskBinds(change, savedKey) {
         saving = true;
-        InfinityDeskService.changeBinds(includePaths, change, ok => {
+        InfinityDeskService.changeFragment("binds", includePaths, change, ok => {
             root.saving = false;
             if (savedKey) {
                 root._pendingSavedKey = ok ? savedKey : "";

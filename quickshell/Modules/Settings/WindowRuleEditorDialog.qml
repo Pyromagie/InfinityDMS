@@ -19,6 +19,7 @@ DDialog {
     readonly property bool isNiri: CompositorService.isNiri
     readonly property bool isHyprland: CompositorService.isHyprland
     readonly property bool isMango: CompositorService.isMango
+    readonly property bool isInfinityDesk: CompositorService.isInfinityDesk
     readonly property bool fieldsEnabled: !submitting
     readonly property bool halfPair: isHyprland && (!!moveXInput.text.trim() !== !!moveYInput.text.trim() || !!sizeWInput.text.trim() !== !!sizeHInput.text.trim())
 
@@ -111,10 +112,18 @@ DDialog {
                 "label": I18n.tr("Float"),
                 "value": "float"
             });
-        if (!isMango)
+        if (!isMango && !isInfinityDesk)
             options.push({
                 "label": I18n.tr("Maximize", "verb, window rule action to open the window maximized"),
                 "value": "maximize"
+            });
+        if (isInfinityDesk)
+            options.push({
+                "label": I18n.tr("Full width", "window rule action, open the window as wide as the screen"),
+                "value": "fullWidth"
+            }, {
+                "label": I18n.tr("Half height", "window rule action, open the window half as high as the screen"),
+                "value": "halfHeight"
             });
         options.push({
             "label": I18n.tr("Fullscreen", "window rule action, open the window fullscreen"),
@@ -393,6 +402,10 @@ DDialog {
             flags.push("maxEdges");
         if (actions.openFocused)
             flags.push("focus");
+        if (actions.width === "full")
+            flags.push("fullWidth");
+        if (actions.height === "half")
+            flags.push("halfHeight");
         openingFlags = flags;
         floatingTri = triFromBool(actions.openFloating);
 
@@ -519,6 +532,8 @@ DDialog {
             return keys.concat(["openMaximizedToEdges", "openFocused", "openOnOutput", "openOnWorkspace", "minWidth", "maxWidth", "minHeight", "maxHeight", "defaultColumnWidth", "defaultWindowHeight", "variableRefreshRate", "clipToGeometry", "tiledState", "drawBorderWithBackground", "blockOutFrom", "defaultColumnDisplay", "scrollFactor", "backgroundBlur", "backgroundXray", "backgroundNoise", "backgroundSaturation", "defaultFloatingX", "defaultFloatingY", "defaultFloatingRelativeTo"]);
         if (isHyprland)
             return keys.concat(hyprOptions.map(option => option.value), hyprEffectOptions.map(option => option.value), ["sizeWidth", "sizeHeight", "moveX", "moveY", "monitor", "workspace", "focusOnActivate", "scrollingWidth", "tonemap", "borderColor", "suppressEvent"]);
+        if (isInfinityDesk)
+            return keys.concat(["width", "height"]);
         if (isMango)
             return keys.concat(mangoOptions.map(option => option.value), ["workspace", "monitor", "sizeWidth", "sizeHeight"]);
         return keys;
@@ -541,6 +556,10 @@ DDialog {
             actions.openFullscreen = true;
         if (has("focus") && isNiri)
             actions.openFocused = true;
+        if (has("fullWidth") && isInfinityDesk)
+            actions.width = "full";
+        if (has("halfHeight") && isInfinityDesk)
+            actions.height = "half";
         if (isNiri && outputInput.text.trim())
             actions.openOnOutput = outputInput.text.trim();
         if (isNiri && workspaceInput.text.trim())
@@ -665,9 +684,9 @@ DDialog {
 
         const compositor = CompositorService.compositor;
         const ruleJson = JSON.stringify(ruleData);
-        const args = isEditMode ? [Proc.dmsBin, "config", "windowrules", "update", compositor, editingRule.id, ruleJson] : [Proc.dmsBin, "config", "windowrules", "add", compositor, ruleJson];
+        const args = isEditMode ? ["update", compositor, editingRule.id, ruleJson] : ["add", compositor, ruleJson];
         submitting = true;
-        Proc.runCommand(isEditMode ? "update-windowrule" : "add-windowrule", args, (output, exitCode) => {
+        CompositorService.runWindowRules(isEditMode ? "update-windowrule" : "add-windowrule", args, (output, exitCode) => {
             root.submitting = false;
             if (exitCode !== 0)
                 return;

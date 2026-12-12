@@ -1,11 +1,13 @@
 pragma Singleton
 pragma ComponentBehavior: Bound
 
+import QtCore
 import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs.Common
 import qs.Services
+import "../Common/ConfigIncludeResolve.js" as ConfigIncludeResolve
 
 Singleton {
     id: root
@@ -214,9 +216,26 @@ Singleton {
         return match[2] ? `desk.${match[1]}("${match[2]}")` : `desk.${match[1]}`;
     }
 
-    // Shortcuts edited in DMS live in dms/binds.lua next to init.lua: the first lines keep them
-    // as JSON ({ binds: [{ key, action, desc }], unbinds: [key] }), the rest is the Lua for them.
-    readonly property string _bindsMarker: "-- dms-binds: "
+    // Settings made in DMS live in Lua files in dms/ next to init.lua (dms/binds.lua, ...). The
+    // second line keeps them as JSON for DMS to read back, the rest is the Lua for them.
+    readonly property string _dataMarker: "-- dms-data: "
+    readonly property var _fragments: ({
+            "binds": {
+                "empty": () => ({
+                        "binds": [],
+                        "unbinds": []
+                    }),
+                "lua": data => _bindsLua(data),
+                "failed": I18n.tr("Failed to save keybind")
+            },
+            "windowrules": {
+                "empty": () => ({
+                        "rules": []
+                    }),
+                "lua": data => _rulesLua(data),
+                "failed": I18n.tr("Failed to save window rule")
+            }
+        })
 
     function _normalKey(key) {
         const parts = key.split("+").map(p => p.toLowerCase().replace(/^mod$/, "super"));
@@ -224,28 +243,58 @@ Singleton {
         return parts.sort().concat([last]).join("+");
     }
 
-    function _bindsText(data) {
-        const lines = ["-- Shortcuts set in DMS (InfinityDMS). DMS rewrites this file; change them in its settings.", _bindsMarker + JSON.stringify(data), "local desk = require(\"infinitydesk\")"];
+    // data: { binds: [{ key, action, desc }], unbinds: [key] }
+    function _bindsLua(data) {
+        const lines = [];
         for (const key of data.unbinds)
             lines.push(`desk.unbind(${JSON.stringify(key)})`);
         for (const bind of data.binds)
             lines.push(`desk.bind(${JSON.stringify(bind.key)}, ${luaAction(bind.action)})`);
-        return lines.join("\n") + "\n";
+        return lines;
     }
 
-    // Calls back with the data of dms/binds.lua and whether init.lua loads it.
-    function _readBinds(paths, callback) {
-        const script = 'cat "$1" 2>/dev/null; printf "\\n--end--\\n"; grep -v "^[[:space:]]*--" "$2" 2>/dev/null | grep -q "dms[.]binds" && echo included';
-        Proc.runCommand(null, ["sh", "-c", script, "sh", paths.fragmentFiles[0], paths.configFile], (output, exitCode) => {
+    // data: { rules: [rules as `dms config windowrules list` gives them] }
+    function _rulesLua(data) {
+        const lines = [];
+        for (const rule of data.rules) {
+            const match = rule.matchCriteria ?? {};
+            const actions = rule.actions ?? {};
+            const by = [];
+            if (match.appId)
+                by.push(`app_id = ${JSON.stringify(match.appId)}`);
+            if (match.title)
+                by.push(`title = ${JSON.stringify(match.title)}`);
+            if (rule.enabled === false || by.length === 0)
+                continue;
+            const fields = [`match = { ${by.join(", ")} }`];
+            if (actions.width)
+                fields.push(`width = ${JSON.stringify(actions.width)}`);
+            if (actions.height)
+                fields.push(`height = ${JSON.stringify(actions.height)}`);
+            if (actions.openFullscreen)
+                fields.push("open_fullscreen = true");
+            if (actions.openFloating)
+                fields.push("dock = false");
+            lines.push(`desk.window_rule { ${fields.join(", ")} }`);
+        }
+        return lines;
+    }
+
+    function _fragmentText(kind, data) {
+        const head = ["-- Written by DMS (InfinityDMS) on every change; make changes in its settings.", _dataMarker + JSON.stringify(data), "local desk = require(\"infinitydesk\")"];
+        return head.concat(_fragments[kind].lua(data)).join("\n") + "\n";
+    }
+
+    // Calls back with the data of a dms/ file, whether it exists and whether init.lua loads it.
+    function readFragment(kind, paths, callback) {
+        const script = 'cat "$1" 2>/dev/null; printf "\\n--end--\\n"; grep -v "^[[:space:]]*--" "$2" 2>/dev/null | grep -q "$3" && echo included';
+        Proc.runCommand(null, ["sh", "-c", script, "sh", paths.fragmentFiles[0], paths.configFile, paths.includes[0].grepPattern], (output, exitCode) => {
             const [text, rest] = output.split("\n--end--\n");
-            const line = text.split("\n").find(l => l.startsWith(_bindsMarker));
-            let data = {
-                "binds": [],
-                "unbinds": []
-            };
+            const line = text.split("\n").find(l => l.startsWith(_dataMarker));
+            let data = _fragments[kind]?.empty() ?? {};
             try {
                 if (line)
-                    data = JSON.parse(line.slice(_bindsMarker.length));
+                    data = JSON.parse(line.slice(_dataMarker.length));
             } catch (e) {
                 log.warn("Unreadable", paths.fragmentFiles[0], e);
             }
@@ -255,7 +304,7 @@ Singleton {
 
     // All shortcuts in effect, in the form `dms keybinds show` gives, those from DMS marked.
     function loadBinds(paths, callback) {
-        _readBinds(paths, (data, exists, included) => {
+        readFragment("binds", paths, (data, exists, included) => {
             query("return desk.binds()", values => {
                 const fromDms = new Set(data.binds.map(b => _normalKey(b.key)));
                 const binds = {};
@@ -289,33 +338,95 @@ Singleton {
         });
     }
 
-    // Applies `change` to the DMS shortcuts and writes dms/binds.lua. If InfinityDesk then finds
-    // an error, the file goes back to what it was. Calls back with true when it is in effect.
-    function changeBinds(paths, change, callback) {
-        _readBinds(paths, (data, exists, included) => {
-            const previous = exists ? _bindsText(data) : "";
-            const error = change(data);
+    // `dms config windowrules <args>` for InfinityDesk: list, add, update, remove, reorder.
+    function windowRules(args, callback) {
+        const dir = Paths.strip(StandardPaths.writableLocation(StandardPaths.ConfigLocation));
+        const paths = ConfigIncludeResolve.includePaths("windowrules", "infinitydesk", dir);
+        const [op, , first, second] = args;
+        if (op === "list") {
+            readFragment("windowrules", paths, (data, exists, included) => callback(JSON.stringify({
+                    "rules": data.rules.map(rule => Object.assign({
+                                "source": paths.fragmentFiles[0]
+                            }, rule)),
+                    "dmsStatus": {
+                        "exists": exists,
+                        "included": included
+                    }
+                }), 0));
+            return;
+        }
+        changeFragment("windowrules", paths, data => {
+            const at = id => data.rules.findIndex(rule => rule.id === id);
+            if (op === "add" || op === "update") {
+                const rule = JSON.parse(op === "add" ? first : second);
+                rule.id = op === "add" ? (rule.id || "rule-" + Date.now()) : first;
+                if (at(rule.id) >= 0)
+                    data.rules[at(rule.id)] = rule;
+                else
+                    data.rules.push(rule);
+            } else if (op === "remove") {
+                data.rules = data.rules.filter(rule => rule.id !== first);
+            } else if (op === "reorder") {
+                const ids = JSON.parse(first);
+                data.rules = data.rules.filter(rule => ids.includes(rule.id)).sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)).concat(data.rules.filter(rule => !ids.includes(rule.id)));
+            }
+            return "";
+        }, ok => callback("", ok ? 0 : 1));
+    }
+
+    // Applies `change` to the data of a dms/ file and writes it. If InfinityDesk then finds an
+    // error, the file goes back to what it was. Calls back with true when it is in effect.
+    // Changes run one after the other, so none is lost and each error belongs to its change.
+    property var _changes: []
+
+    function changeFragment(kind, paths, change, callback) {
+        _changes.push(() => _change(kind, paths, change, ok => {
+            callback(ok);
+            _changes.shift();
+            if (_changes.length > 0)
+                _changes[0]();
+        }));
+        if (_changes.length === 1)
+            _changes[0]();
+    }
+
+    function _change(kind, paths, change, callback) {
+        readFragment(kind, paths, (data, exists, included) => {
+            const previous = exists ? _fragmentText(kind, data) : "";
+            let error;
+            try {
+                error = change(data);
+            } catch (e) {
+                error = String(e);
+            }
             if (error) {
-                ToastService.showError(I18n.tr("Failed to save keybind"), error, "", "keybinds");
+                ToastService.showError(_fragments[kind].failed, error);
                 callback(false);
                 return;
             }
-            _writeFile(paths.fragmentFiles[0], _bindsText(data), () => {
+            const text = _fragmentText(kind, data);
+            if (text === previous) {
+                callback(true);
+                return;
+            }
+            _writeFile(paths.fragmentFiles[0], text, () => {
                 if (!included) {
                     callback(true);
                     return;
                 }
-                _awaitReload(ok => {
-                    if (ok) {
+                _awaitReload(message => {
+                    if (!message) {
                         callback(true);
                         return;
                     }
+                    ToastService.showError(_fragments[kind].failed, message);
                     _writeFile(paths.fragmentFiles[0], previous, () => callback(false));
                 });
             });
         });
     }
 
+    // Calls back with "" once InfinityDesk has loaded the config, or with its error.
     property var _reloadWaiter: null
 
     function _awaitReload(callback) {
@@ -323,27 +434,22 @@ Singleton {
         reloadTimeout.restart();
     }
 
-    function _finishReload(ok) {
+    function _finishReload(message) {
         const waiter = _reloadWaiter;
         _reloadWaiter = null;
         reloadTimeout.stop();
         if (waiter)
-            waiter(ok);
+            waiter(message);
     }
 
-    onConfigReloaded: _finishReload(true)
-    onConfigError: message => {
-        if (!_reloadWaiter)
-            return;
-        ToastService.showError(I18n.tr("Failed to save keybind"), message, "", "keybinds");
-        _finishReload(false);
-    }
+    onConfigReloaded: _finishReload("")
+    onConfigError: message => _finishReload(message || I18n.tr("Error in the InfinityDesk config"))
 
     // InfinityDesk looks for config changes once a second.
     Timer {
         id: reloadTimeout
         interval: 5000
-        onTriggered: root._finishReload(true)
+        onTriggered: root._finishReload("")
     }
 
     function _writeFile(path, text, callback) {

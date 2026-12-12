@@ -135,7 +135,7 @@ Singleton {
     readonly property bool workspaceReorderSupported: isNiri
 
     readonly property bool isKnownCompositor: configKey !== ""
-    readonly property bool supportsWindowRules: isNiri || isHyprland || isMango
+    readonly property bool supportsWindowRules: isNiri || isHyprland || isMango || isInfinityDesk
     readonly property string dmsFloatingRuleId: "dms-floating-windows"
     property bool dmsWindowFloatingActive: false
     readonly property string dmsOpaqueRuleId: "dms-window-opaque"
@@ -1501,7 +1501,7 @@ Singleton {
         if (!supportsWindowRules)
             return;
         const procId = ensureOpaque ? "dms-windowrule-startup-list" : "dms-windowrule-float-list";
-        Proc.runCommand(procId, [Proc.dmsBin, "config", "windowrules", "list", compositor], (output, exitCode) => {
+        runWindowRules(procId, ["list", compositor], (output, exitCode) => {
             if (exitCode !== 0) {
                 if (ensureOpaque)
                     log.warn("failed to list window rules:", exitCode, output);
@@ -1545,6 +1545,14 @@ Singleton {
             HyprlandService.reloadConfig();
     }
 
+    // `dms config windowrules <args>`; on InfinityDesk, DMS keeps the rules itself.
+    function runWindowRules(id, args, callback) {
+        if (isInfinityDesk)
+            InfinityDeskService.windowRules(args, callback);
+        else
+            Proc.runCommand(id, [Proc.dmsBin, "config", "windowrules", ...args], callback);
+    }
+
     function setDmsRule(id, rule, onDone) {
         if (!supportsWindowRules)
             return;
@@ -1552,7 +1560,7 @@ Singleton {
                 "id": id,
                 "enabled": true
             }, rule))] : ["remove", compositor, id];
-        Proc.runCommand("dms-windowrule-" + id, [Proc.dmsBin, "config", "windowrules", ...args], (output, exitCode) => {
+        runWindowRules("dms-windowrule-" + id, [...args], (output, exitCode) => {
             if (exitCode !== 0) {
                 log.warn("failed to update DMS window rule", id, exitCode, output);
                 return;

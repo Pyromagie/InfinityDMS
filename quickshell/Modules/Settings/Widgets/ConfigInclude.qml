@@ -47,6 +47,20 @@ QtObject {
     }
 
     function check() {
+        if (CompositorService.isInfinityDesk) {
+            const paths = ConfigIncludeResolve.includePaths(includeKind, "infinitydesk", configDir());
+            if (!paths)
+                return;
+            checking = true;
+            InfinityDeskService.readFragment(includeKind, paths, (data, exists, included) => {
+                checking = false;
+                applyStatus({
+                    "exists": exists,
+                    "included": included
+                });
+            });
+            return;
+        }
         const args = ConfigIncludeResolve.resolveIncludeArgs(includeKind, CompositorService.compositor);
         if (!args) {
             status = defaultStatus();

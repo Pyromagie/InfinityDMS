@@ -114,7 +114,8 @@ const includeTable = {
     windowrules: {
         niri: [kdlInclude("windowrules")],
         hyprland: [luaInclude("windowrules")],
-        mango: [confInclude("windowrules", "dms/windowrules.conf")]
+        mango: [confInclude("windowrules", "dms/windowrules.conf")],
+        infinitydesk: [luaInclude("windowrules")]
     },
     cursor: {
         niri: [kdlInclude("cursor")],
