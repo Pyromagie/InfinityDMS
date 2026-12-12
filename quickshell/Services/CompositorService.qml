@@ -140,7 +140,7 @@ Singleton {
     property bool dmsWindowFloatingActive: false
     readonly property string dmsOpaqueRuleId: "dms-window-opaque"
     readonly property bool supportsLayoutConfig: isNiri || isHyprland || isMango
-    readonly property bool supportsCursorConfig: isNiri || isHyprland || isMango
+    readonly property bool supportsCursorConfig: isNiri || isHyprland || isMango || isInfinityDesk
     readonly property bool supportsDisplayConfig: isNiri || isHyprland || isMango || isAqueous
     readonly property bool supportsBarAutoHideReveal: isNiri || isHyprland || isMango
     readonly property bool supportsWorkspaces: isNiri || isHyprland || isMango || isAqueous || isUmbriel || isInfinityDesk
@@ -2315,6 +2315,8 @@ Singleton {
                 MangoService.generateCursorConfig();
                 return;
             }
+            if (root.isInfinityDesk)
+                InfinityDeskService.writeCursor();
         }
     }
 }

@@ -122,7 +122,8 @@ const includeTable = {
     cursor: {
         niri: [kdlInclude("cursor")],
         hyprland: [luaInclude("cursor")],
-        mango: [confInclude("cursor")]
+        mango: [confInclude("cursor")],
+        infinitydesk: [luaInclude("cursor")]
     },
     binds: {
         niri: [kdlInclude("binds")],

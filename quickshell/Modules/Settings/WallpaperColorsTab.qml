@@ -1034,7 +1034,7 @@ Column {
             settingKey: "cursorHideAfterInactive"
             text: I18n.tr("Cursor auto-hide timeout")
             minimumLabel: I18n.tr("Off")
-            visible: CompositorService.supportsCursorConfig
+            visible: CompositorService.supportsCursorConfig && !CompositorService.isInfinityDesk
             value: {
                 if (CompositorService.isNiri)
                     return SettingsData.cursorSettings.niri?.hideAfterInactiveMs || 0;

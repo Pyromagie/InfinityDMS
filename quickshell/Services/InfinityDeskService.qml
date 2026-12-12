@@ -247,6 +247,11 @@ Singleton {
                 "empty": () => ({}),
                 "lua": data => _inputLua(data),
                 "failed": I18n.tr("Failed to write input config")
+            },
+            "cursor": {
+                "empty": () => ({}),
+                "lua": data => [`desk.cursor { ${data.theme ? `theme = ${JSON.stringify(data.theme)}, ` : ""}size = ${data.size} }`],
+                "failed": I18n.tr("Failed to write cursor config")
             }
         })
 
@@ -350,17 +355,24 @@ Singleton {
     // The mouse, touchpad and keyboard settings of DMS that InfinityDesk has, to dms/input.lua.
     readonly property var _inputKeys: ["mouseAccelSpeed", "mouseAccelProfile", "mouseNaturalScroll", "mouseLeftHanded", "touchpadTapToClick", "touchpadAccelSpeed", "touchpadAccelProfile", "touchpadNaturalScroll", "touchpadDisableWhileTyping", "keyboardLayouts", "keyboardVariants", "keyboardModel", "keyboardOptions", "keyboardRepeatDelay", "keyboardRepeatRate"]
 
-    // A slider sends many changes; one waiting write takes the latest values when it runs.
-    property bool _inputQueued: false
-
     function writeInput() {
-        if (_inputQueued)
-            return;
-        _inputQueued = true;
-        changeFragment("input", _paths("input"), data => {
-            _inputQueued = false;
+        _writeLatest("input", data => {
             for (const key of _inputKeys)
                 data[key] = SettingsData[key];
+        });
+    }
+
+    // For files DMS fills from its settings. A slider sends a change per step: only one write
+    // per file waits at a time, and it takes the latest settings when it runs.
+    property var _waiting: ({})
+
+    function _writeLatest(kind, fill) {
+        if (_waiting[kind])
+            return;
+        _waiting[kind] = true;
+        changeFragment(kind, _paths(kind), data => {
+            _waiting[kind] = false;
+            fill(data);
             return "";
         }, () => {});
     }
@@ -383,6 +395,15 @@ Singleton {
         if (keyboard.length > 0)
             parts.push(`keyboard = { ${keyboard.join(", ")} }`);
         return [`desk.input { ${parts.join(", ")} }`];
+    }
+
+    // Pointer theme and size to dms/cursor.lua; "System Default" leaves the theme to InfinityDesk.
+    function writeCursor() {
+        _writeLatest("cursor", data => {
+            const theme = SettingsData.cursorSettings.theme;
+            data.theme = theme === "System Default" ? "" : theme;
+            data.size = Math.round(SettingsData.cursorSettings.size || 24);
+        });
     }
 
     function parseOutputs(content) {
