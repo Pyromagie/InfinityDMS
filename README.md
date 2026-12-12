@@ -13,6 +13,11 @@ InfinityDMS/infinitydesk/install.sh   # UI to ~/.local/share/infinitydms, starts
 ```
 
 To try it without installing, inside InfinityDesk: `dms run -c InfinityDMS/quickshell`.
+
+Clusters show as workspaces in the bar. The settings pages for keyboard shortcuts, window rules,
+displays, mouse and keyboard, cursor and layout write Lua files to `~/.config/infinitydesk/dms/`.
+They take effect once you press **Setup** on the page, which adds `require("dms.<page>")` to your
+`init.lua` (a backup of it is kept); until then your config stays as it is.
 To remove it: `systemctl --user disable infinitydms.service`, then delete
 `~/.config/systemd/user/infinitydms.service` and `~/.local/share/infinitydms`.
 
