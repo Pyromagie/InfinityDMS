@@ -7,6 +7,15 @@ DMS; report problems here, not upstream. Below this section is DMS's own README.
 It replaces only the UI (`quickshell/`). The `dms` program comes from your distribution's DMS
 package and must be the same version as this fork (currently **2.0.0**).
 
+On an Arch-based system, one command installs InfinityDesk and InfinityDMS together (DMS package
+included, sources in `~/.local/src` or `$INFINITY_SRC`); run it again to update both:
+
+```sh
+sh -c "$(curl -fsSL https://raw.githubusercontent.com/Pyromagie/InfinityDMS/main/infinitydesk/setup.sh)"
+```
+
+Or by hand, with InfinityDesk already installed:
+
 ```sh
 git clone --recurse-submodules https://github.com/Pyromagie/InfinityDMS.git
 InfinityDMS/infinitydesk/install.sh   # UI to ~/.local/share/infinitydms, starts with InfinityDesk
