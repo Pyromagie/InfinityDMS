@@ -99,7 +99,8 @@ const includeTable = {
     outputs: {
         niri: [kdlInclude("outputs")],
         hyprland: [luaInclude("outputs")],
-        mango: [confInclude("outputs")]
+        mango: [confInclude("outputs")],
+        infinitydesk: [luaInclude("outputs")]
     },
     layout: {
         niri: [kdlInclude("layout")],

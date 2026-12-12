@@ -8,6 +8,7 @@ import Quickshell.Io
 import qs.Common
 import qs.Services
 import "../Common/ConfigIncludeResolve.js" as ConfigIncludeResolve
+import "../Common/OutputModel.js" as OutputModel
 
 Singleton {
     id: root
@@ -234,8 +235,20 @@ Singleton {
                     }),
                 "lua": data => _rulesLua(data),
                 "failed": I18n.tr("Failed to save window rule")
+            },
+            "outputs": {
+                "empty": () => ({
+                        "outputs": {}
+                    }),
+                "lua": data => _outputsLua(data),
+                "failed": I18n.tr("Failed to write outputs config.")
             }
         })
+
+    function _paths(kind) {
+        const dir = Paths.strip(StandardPaths.writableLocation(StandardPaths.ConfigLocation));
+        return ConfigIncludeResolve.includePaths(kind, "infinitydesk", dir);
+    }
 
     function _normalKey(key) {
         const parts = key.split("+").map(p => p.toLowerCase().replace(/^mod$/, "super"));
@@ -278,6 +291,64 @@ Singleton {
             lines.push(`desk.window_rule { ${fields.join(", ")} }`);
         }
         return lines;
+    }
+
+    // data: { outputs: { name: { name, logical: { x, y, scale, transform }, modes: [mode] } } },
+    // the form the display settings read saved monitors in.
+    function _outputsLua(data) {
+        return Object.values(data.outputs).map(output => {
+            const mode = output.modes[0];
+            const refresh = Number((mode.refresh_rate / 1000).toFixed(3));
+            const logical = output.logical;
+            const transform = OutputModel.niriTransform(logical.transform);
+            return `desk.output { name = ${JSON.stringify(output.name)}, mode = "${mode.width}x${mode.height}@${refresh}", scale = ${logical.scale}, transform = "${transform}", position = { x = ${logical.x}, y = ${logical.y} } }`;
+        });
+    }
+
+    // Monitors as the display settings give them, written to dms/outputs.lua.
+    function writeOutputs(outputsData, callback) {
+        const outputs = {};
+        for (const name in outputsData) {
+            const output = outputsData[name];
+            const configured = (output?.configured_mode ?? "").match(/^(\d+)x(\d+)@([\d.]+)$/);
+            const mode = configured ? {
+                "width": parseInt(configured[1]),
+                "height": parseInt(configured[2]),
+                "refresh_rate": parseFloat(configured[3]) * 1000
+            } : output?.modes?.[output.current_mode];
+            if (!mode)
+                continue;
+            outputs[name] = {
+                "name": name,
+                "logical": {
+                    "x": output.logical?.x ?? 0,
+                    "y": output.logical?.y ?? 0,
+                    "scale": output.logical?.scale ?? 1,
+                    "transform": output.logical?.transform ?? "Normal"
+                },
+                "modes": [
+                    {
+                        "width": mode.width,
+                        "height": mode.height,
+                        "refresh_rate": mode.refresh_rate
+                    }
+                ],
+                "current_mode": 0
+            };
+        }
+        changeFragment("outputs", _paths("outputs"), data => {
+            data.outputs = outputs;
+            return "";
+        }, callback);
+    }
+
+    function parseOutputs(content) {
+        const line = content.split("\n").find(l => l.startsWith(_dataMarker));
+        try {
+            return line ? JSON.parse(line.slice(_dataMarker.length)).outputs ?? {} : {};
+        } catch (e) {
+            return {};
+        }
     }
 
     function _fragmentText(kind, data) {
@@ -340,8 +411,7 @@ Singleton {
 
     // `dms config windowrules <args>` for InfinityDesk: list, add, update, remove, reorder.
     function windowRules(args, callback) {
-        const dir = Paths.strip(StandardPaths.writableLocation(StandardPaths.ConfigLocation));
-        const paths = ConfigIncludeResolve.includePaths("windowrules", "infinitydesk", dir);
+        const paths = _paths("windowrules");
         const [op, , first, second] = args;
         if (op === "list") {
             readFragment("windowrules", paths, (data, exists, included) => callback(JSON.stringify({

@@ -1116,6 +1116,8 @@ Singleton {
             return OutputModel.parseHyprlandOutputs(content);
         case "mango":
             return OutputModel.parseMangoOutputs(content);
+        case "infinitydesk":
+            return InfinityDeskService.parseOutputs(content);
         default:
             return {};
         }
@@ -1210,6 +1212,9 @@ Singleton {
             }
         case "mango":
             MangoService.generateOutputsConfig(outputsData, finish);
+            break;
+        case "infinitydesk":
+            InfinityDeskService.writeOutputs(outputsData, finish);
             break;
         default:
             {
