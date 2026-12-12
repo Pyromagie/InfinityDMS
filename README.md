@@ -27,6 +27,8 @@ Clusters show as workspaces in the bar. The settings pages for keyboard shortcut
 displays, mouse and keyboard, cursor and layout write Lua files to `~/.config/infinitydesk/dms/`.
 They take effect once you press **Setup** on the page, which adds `require("dms.<page>")` to your
 `init.lua` (a backup of it is kept); until then your config stays as it is.
+Setup on the shortcuts page also adds DMS's own shortcuts (launcher on Mod+Space, settings on
+Mod+Comma, control center on Mod+Shift+A, media keys, Print, ...), as `dms setup` does on niri.
 To remove it: `systemctl --user disable infinitydms.service`, then delete
 `~/.config/systemd/user/infinitydms.service` and `~/.local/share/infinitydms`.
 

@@ -347,6 +347,10 @@ Singleton {
             ToastService.showInfo(I18n.tr("Binds include added"), I18n.tr("%1 is now included in config", "keybinds toast, %1 is the binds file path").arg("dms/" + root.includePaths.fragmentFiles[0].split("/").pop()), "", "keybinds");
             if (CompositorService.isMango)
                 MangoService.reloadConfig();
+            if (CompositorService.isInfinityDesk) {
+                InfinityDeskService.seedBinds(root.includePaths, () => root.forceReload());
+                return;
+            }
             Qt.callLater(root.forceReload);
         }
     }

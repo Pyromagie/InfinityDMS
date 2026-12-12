@@ -260,6 +260,61 @@ Singleton {
             }
         })
 
+    // DMS's own shortcuts as `dms setup` writes them for niri (dms/binds.kdl), put into a new
+    // dms/binds.lua by Setup. Mod+A stays InfinityDesk's "align", so the control center moves
+    // to Mod+Shift+A; window screenshots, display profiles and workspace names are left out.
+    readonly property var defaultBinds: [
+        { "key": "Mod+Shift+Slash", "desc": "Keyboard Shortcuts", "action": "spawn dms ipc call keybinds toggle infinitydesk" },
+        { "key": "Mod+Space", "desc": "Application Launcher", "action": "spawn dms ipc call spotlight toggle" },
+        { "key": "Alt+Space", "desc": "Spotlight Bar", "action": "spawn dms ipc call spotlight-bar toggle" },
+        { "key": "Mod+V", "desc": "Clipboard Manager", "action": "spawn dms ipc call clipboard toggle" },
+        { "key": "Mod+M", "desc": "Media", "action": "spawn dms ipc call dash toggle media" },
+        { "key": "Mod+X", "desc": "Power Menu: Toggle", "action": "spawn dms ipc call powermenu toggle" },
+        { "key": "Mod+Shift+A", "desc": "Control Center", "action": "spawn dms ipc call control-center toggle" },
+        { "key": "Mod+D", "desc": "Dash", "action": "spawn dms ipc call dash toggle ''" },
+        { "key": "Mod+Shift+C", "desc": "Color Picker", "action": "spawn dms ipc call color-picker toggle" },
+        { "key": "Mod+Alt+N", "desc": "Night Mode", "action": "spawn dms ipc call night toggle" },
+        { "key": "Mod+Alt+I", "desc": "Idle Inhibit", "action": "spawn dms ipc call inhibit toggle" },
+        { "key": "Mod+Comma", "desc": "Settings", "action": "spawn dms ipc call settings focusOrToggle" },
+        { "key": "Mod+Y", "desc": "Browse Wallpapers", "action": "spawn dms ipc call dash toggle wallpaper" },
+        { "key": "Mod+N", "desc": "Notepad", "action": "spawn dms ipc call notepad toggle" },
+        { "key": "Mod+Shift+N", "desc": "Notepad: Expand", "action": "spawn dms ipc call notepad toggleExpand" },
+        { "key": "Mod+Ctrl+N", "desc": "Notification Center", "action": "spawn dms ipc call notifications toggle" },
+        { "key": "Mod+Alt+L", "desc": "Lock Screen", "action": "spawn dms ipc call lock lock" },
+        { "key": "Ctrl+Alt+Delete", "desc": "Task Manager", "action": "spawn dms ipc call processlist focusOrToggle" },
+        { "key": "Ctrl+Alt+M", "desc": "Task Manager", "action": "spawn dms ipc call processlist focusOrToggle" },
+        { "key": "Mod+Shift+W", "desc": "Create window rule", "action": "spawn dms ipc call window-rules toggle" },
+        { "key": "XF86AudioRaiseVolume", "desc": "", "action": "spawn dms ipc call audio increment 3" },
+        { "key": "XF86AudioLowerVolume", "desc": "", "action": "spawn dms ipc call audio decrement 3" },
+        { "key": "XF86AudioMute", "desc": "", "action": "spawn dms ipc call audio mute" },
+        { "key": "XF86AudioMicMute", "desc": "", "action": "spawn dms ipc call audio micmute" },
+        { "key": "XF86AudioPause", "desc": "", "action": "spawn dms ipc call mpris playPause" },
+        { "key": "XF86AudioPlay", "desc": "", "action": "spawn dms ipc call mpris playPause" },
+        { "key": "XF86AudioPrev", "desc": "", "action": "spawn dms ipc call mpris previous" },
+        { "key": "XF86AudioNext", "desc": "", "action": "spawn dms ipc call mpris next" },
+        { "key": "Ctrl+XF86AudioRaiseVolume", "desc": "", "action": "spawn dms ipc call mpris increment 3" },
+        { "key": "Ctrl+XF86AudioLowerVolume", "desc": "", "action": "spawn dms ipc call mpris decrement 3" },
+        { "key": "XF86MonBrightnessUp", "desc": "", "action": "spawn dms ipc call brightness increment 5 ''" },
+        { "key": "XF86MonBrightnessDown", "desc": "", "action": "spawn dms ipc call brightness decrement 5 ''" },
+        { "key": "XF86Launch1", "desc": "Screenshot: Region", "action": "spawn dms screenshot" },
+        { "key": "Ctrl+XF86Launch1", "desc": "Screenshot: Full Screen", "action": "spawn dms screenshot full" },
+        { "key": "Print", "desc": "Screenshot: Region", "action": "spawn dms screenshot" },
+        { "key": "Ctrl+Print", "desc": "Screenshot: Full Screen", "action": "spawn dms screenshot full" }
+    ]
+
+    // Fills a dms/binds.lua that Setup has just created (still empty) with defaultBinds.
+    function seedBinds(paths, callback) {
+        readFragment("binds", paths, (_, exists) => {
+            if (exists) {
+                callback(true);
+                return;
+            }
+            changeFragment("binds", paths, data => {
+                data.binds = defaultBinds.map(b => Object.assign({}, b));
+            }, callback);
+        });
+    }
+
     function _paths(kind) {
         const dir = Paths.strip(StandardPaths.writableLocation(StandardPaths.ConfigLocation));
         return ConfigIncludeResolve.includePaths(kind, "infinitydesk", dir);
