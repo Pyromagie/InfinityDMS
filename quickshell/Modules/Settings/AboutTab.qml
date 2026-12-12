@@ -74,6 +74,12 @@ Item {
                 url: "https://github.com/noctalia-dev/umbriel",
                 label: "Umbriel"
             };
+        case CompositorService.isInfinityDesk:
+            return {
+                logo: "",
+                url: "https://github.com/Pyromagie/InfinityDesk",
+                label: "InfinityDesk"
+            };
         case CompositorService.isNiri:
             return {
                 logo: "niri.svg",
@@ -179,7 +185,7 @@ Item {
                 subtitle: root.host(root.compositor.url)
                 url: root.compositor.url
                 leading: LogoImage {
-                    source: root.assetsDir + root.compositor.logo
+                    source: root.compositor.logo ? root.assetsDir + root.compositor.logo : ""
                 }
             }
 

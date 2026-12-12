@@ -454,6 +454,11 @@ printf 'uwsm=%s\nelogind=%s\nloginctl=%s\nsystemctl=%s\nusermgr=%s\nhibernate=%s
                 return;
             }
 
+            if (CompositorService.isInfinityDesk) {
+                InfinityDeskService.action("desk.run(desk.quit)");
+                return;
+            }
+
             if (CompositorService.isSway || CompositorService.isScroll || CompositorService.isMiracle) {
                 try {
                     I3.dispatch("exit");

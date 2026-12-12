@@ -25,6 +25,7 @@ Singleton {
     property bool isLabwc: false
     property bool isAqueous: false
     property bool isUmbriel: false
+    property bool isInfinityDesk: false
     property bool isKwin: false
     property string compositor: "unknown"
     property bool compositorDetected: false
@@ -183,6 +184,8 @@ Singleton {
             return "Aqueous";
         case "umbriel":
             return "Umbriel";
+        case "infinitydesk":
+            return "InfinityDesk";
         case "kwin":
             return "KWin";
         default:
@@ -201,6 +204,7 @@ Singleton {
         case "labwc":
         case "aqueous":
         case "umbriel":
+        case "infinitydesk":
             return compositor;
         default:
             return "";
@@ -256,6 +260,12 @@ Singleton {
         target: UmbrielService
         property: "active"
         value: root.isUmbriel
+    }
+
+    Binding {
+        target: InfinityDeskService
+        property: "active"
+        value: root.isInfinityDesk
     }
 
     Connections {
@@ -423,6 +433,8 @@ Singleton {
             return MangoService.activeOutput;
         if (isUmbriel)
             return UmbrielService.focusedOutput;
+        if (isInfinityDesk)
+            return InfinityDeskService.focusedOutput;
 
         return "";
     }
@@ -1434,6 +1446,8 @@ Singleton {
             return "aqueous";
         case "umbriel":
             return "umbriel";
+        case "infinitydesk":
+            return "infinitydesk";
         case "kwin_wayland":
             return "kwin";
         default:
@@ -1451,6 +1465,7 @@ Singleton {
         isLabwc = name === "labwc";
         isAqueous = name === "aqueous";
         isUmbriel = name === "umbriel";
+        isInfinityDesk = name === "infinitydesk";
         isKwin = name === "kwin";
         compositor = name;
         compositorDetected = true;
