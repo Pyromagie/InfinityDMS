@@ -44,7 +44,7 @@ Item {
                 settingKey: "dockOpenOnOverview"
                 tags: ["dock", "overview", "niri"]
                 text: I18n.tr("Show on overview")
-                visible: CompositorService.isNiri
+                visible: CompositorService.isNiri || CompositorService.isInfinityDesk
                 checked: dock.config?.openOnOverview ?? false
                 onToggled: checked => dock.setOption("openOnOverview", checked)
             }
