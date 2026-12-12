@@ -159,7 +159,7 @@ Singleton {
         case "resize":
             return ["Move/Resize", I18n.tr("Resize window %1").arg(arg)];
         case "close_window":
-            return ["Window", I18n.tr("Close window")];
+            return ["Window", I18n.tr("Close Window")];
         case "fullscreen":
             return ["Window", I18n.tr("Toggle fullscreen")];
         case "layout_menu":
